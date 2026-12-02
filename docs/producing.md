@@ -43,7 +43,10 @@ source, a forecast run a quarter of an hour. A historical block still running af
 run, with every thread's stack in the log: a wait nothing else ends. A run that fails or ends so
 is resumed by `scripts/download.sh`, until `--attempts` runs in a row commit no block (3; a run
 that commits blocks starts the count again); for the forecasts, 6 times, 30 minutes apart, for
-each resolution.
+each resolution. The statistics' copy to the output writes each variable in pieces along time,
+each written again as the climatology recipe's `[retries]` say (arco-make 0.2.2 or later): an
+hour of outage per piece, as a failed run is computed again, not resumed (`--replace`). A piece
+still uploading after 30 minutes (one takes about 2, at most 4.4 at 0.25°) ends the run.
 
 arco-make plans chunks of up to Dask's `array.chunk-size`: on the project machine,
 `DASK_ARRAY__CHUNK_SIZE=256MiB` in arco-make's settings file (`~/.arcomakerc`), the fastest
