@@ -92,6 +92,22 @@ name = "coverage_attrs"
 vertical_dim = "depth"
 time_dim = false
 
+# ==== RETRIES ====
+# The copy to the output writes each variable in pieces along time; a piece failing with a
+# transient error (timeouts, dropped connections, throttling, server errors) is written again
+# after 2, 4, 8, 16 and 32 minutes: an hour of outage per piece (arco-make's default: 15
+# minutes), as a failed run is not resumed but computed again (about 5 h at 0.25 deg). The
+# pieces before it stay.
+# An attempt still running after 30 minutes ends the run (exit status 124, every thread's stack
+# in the log): a hung upload otherwise waits for ever, its heartbeat fresh. Pieces took 111 s
+# (median of 180 at 0.25 deg, 2 Dec 2026), at most 262 s. Needs arco-make 0.2.2 or later (0.2.1
+# refuses the key). Left out of the fingerprint.
+[retries]
+attempts = 6
+wait = "2min"
+max_wait = "1h"
+block_timeout = "30min"
+
 # ==== SAVING CONFIGURATION ====
 [save]
 # Versions kept: the current one (statistics can be recomputed).
