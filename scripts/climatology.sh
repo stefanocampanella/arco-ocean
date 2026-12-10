@@ -8,7 +8,7 @@
 # arco-make, on one machine (the project VM).
 #
 # Reads the dataset <product>/res=<res> and writes statistics/res=<res>, one Icechunk repository
-# with the groups climatology and anomaly_std, from a recipe named <product>_res-<res>.
+# with the groups climatology, anomaly_std and probability, from a recipe named <product>_res-<res>.
 #
 # With --status-url, the computation publishes its state for the web page (computing, finished,
 # failed: written in one commit at the end, it has no progress); with --alert, a failure opens a
@@ -34,7 +34,7 @@ DESCRIPTION
 
     Options:
         --input PATH            Input dataset (default: DATA_ROOT/<product>/res=<res>).
-        --output PATH           Statistics output, groups climatology and anomaly_std
+        --output PATH           Statistics output, groups climatology, anomaly_std, probability
                                 (default: DATA_ROOT/statistics/res=<res>). Neither with
                                 --data-root.
         --replace               Write a new version of an existing output (arco-make --replace).
