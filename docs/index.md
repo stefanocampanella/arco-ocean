@@ -40,7 +40,7 @@ One Icechunk repository per product and resolution in the `s3://ogs-arco-ocean` 
 | Product | Path | Content |
 |---|---|---|
 | Historical | `historical/res=<res>` | Daily values, 1993-01-01 to 2026-06-30: GLORYS12 (temperature, salinity, currents, sea surface height, sea ice), ERA5 (2 m temperature and dew point, sea-level pressure, 10 m wind, radiation, precipitation), and the cells' geometry (sea fraction, areas, volumes, bounds). [Data](data.md) |
-| Statistics | `statistics/res=<res>` | The climatology and the standard deviation of the anomalies over 1993–2023, by day of the year (groups `climatology` and `anomaly_std`). |
+| Statistics | `statistics/res=<res>` | The climatology and the standard deviation of the anomalies over 1993–2023, by day of the year, and the probabilities of wet days and sea ice (groups `climatology`, `anomaly_std` and `probability`). |
 | Forecast | `forecast/res=<res>` | The daily 00 UTC runs, 10 lead days, the last five years of runs: GLO12 and IFS HRES, on the historical dataset's grids and variables, with a flag per component. [Forecasts](forecasts.md) |
 
 ## Historical downloads

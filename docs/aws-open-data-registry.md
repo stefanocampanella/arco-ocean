@@ -15,7 +15,8 @@ The current entry (read on 23 Nov 2026) describes the first version:
 The new version changes:
 - **Products and paths.** There is one Icechunk repository per product and resolution:
   - `historical/res=<res>`: the historical dataset;
-  - `statistics/res=<res>`: its climatology and anomaly standard deviation, as two groups;
+  - `statistics/res=<res>`: its climatology, anomaly standard deviation and probabilities of wet
+    days and sea ice, as three groups;
   - `forecast/res=<res>`: daily forecast runs.
 
   Resolutions are `0p25`, `0p5` and `1p0`.

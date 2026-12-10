@@ -114,6 +114,15 @@ The forecast repositories have the dimensions `init_time` (the run, 00 UTC of it
 lead day and level over the whole grid; a shard holds a whole run. IFS daily means take 8
 samples a day to day 5, then 4 (ERA5's: 24).
 
-The statistics (the climatology and the anomaly standard deviation, from `scripts/climatology.sh`) are computed over the reference period 1993-2023, a 30-year normal as climatological normals are. Models evaluated on years inside it see them in their normalization.
+The statistics (the climatology, the anomaly standard deviation and the probabilities of wet days and sea ice, from `scripts/climatology.sh`) are computed over the reference period 1993-2023, a 30-year normal as climatological normals are. Models evaluated on years inside it see them in their normalization.
 
 The climatology and the anomaly standard deviation have 365 bins along `time`, the days of a 365-day year (0 = Jan 1). Feb 29 values are pooled with Feb 28 (bin 58), and the later days of leap years use the bin of the same date: to index them, take the day of year minus 1, and minus 1 more after Feb 29 in leap years. Each bin is smoothed with a Gaussian window of 29 days (scale 7 days), counting only the values present.
+
+Precipitation and sea ice are zero most of the time over much of the grid, so their statistics are split in two (arco-make's events of zero-inflated variables):
+
+- The group `probability` has the probability of a **wet day** (`wet_day`: total precipitation of at least 1 mm, `tp >= 0.001` m, the ETCCDI wet-day definition) and of **sea ice** (`sea_ice`: sea-ice concentration of at least 0.15, the sea-ice extent convention) in each bin: the share of the days with a value where the event occurs, weighted over the same window. `sea_ice` is NaN over land.
+- In `climatology` and `anomaly_std`, `tp` is over the wet days only, and `siconc`, `sivol`, `usic` and `vsic` over the days with sea ice only. They are NaN in bins where the event never occurs (the open ocean for sea ice; deserts' dry seasons for precipitation).
+
+The mean over all days, with the days outside the event taken as 0, is the probability times the conditional mean, taken as 0 where the probability is 0 (`(probability.wet_day * climatology.tp).fillna(0)`, masked to the sea as needed). It is not quite the mean of all values: it leaves out what falls below the threshold. In the tropics, drizzle below 1 mm a day is about 4 % of the precipitation; below-threshold sea ice, 0.2 % of the Arctic's concentration and 0.05 % of its volume (0.5°, 1993–1996).
+
+Each statistic's variable has the attributes of the dataset's, with the cell methods of a daily climatology (`time: mean within days time: mean over years`, or `time: standard_deviation over years`) and, for the anomaly standard deviation, no standard name.

@@ -15,6 +15,31 @@ weighting_scale = 7
 # 0.25 deg take about 450 GB; one level's about 9 GB.
 split_dims = ["depth"]
 
+# ==== EVENTS OF ZERO-INFLATED VARIABLES ====
+# Precipitation and sea ice are zero most of the time over much of the grid: their mean and
+# standard deviation mix "does it happen" with "how much when it does". Each event's probability
+# per bin (the window's weighted share of the days with a value where it occurs) goes to the group
+# `probability`; the variables it conditions get the climatology and anomaly std of the days where
+# it occurs (NaN in bins where it never does). probability x conditional mean is the mean with the
+# days outside the event taken as 0: the unconditional mean less what falls below the threshold
+# (in the tropics, drizzle below 1 mm/day is about 4 % of the precipitation; below-threshold ice,
+# 0.2 % of the Arctic's concentration; 0.5 deg, 1993-1996, 5 Dec 2026). Needs arco-make 0.3.0.
+# A wet day: at least 1 mm (the ETCCDI wet-day definition, R1mm). ERA5 drizzles a little almost
+# every day: with 0.1 mm, the probability would be close to 1 over much of the ocean.
+[[events]]
+name = "wet_day"
+variable = "tp"
+threshold = 0.001  # m
+conditioned = ["tp"]
+
+# Sea ice present: a concentration of at least 15 %, the sea-ice extent convention (NSIDC, OSI
+# SAF). Volume and velocities are conditioned on it too: a threshold on a velocity means nothing.
+[[events]]
+name = "sea_ice"
+variable = "siconc"
+threshold = 0.15
+conditioned = ["siconc", "sivol", "usic", "vsic"]
+
 # ==== READING CONFIGURATION ====
 [read]
 engine = "icechunk"  # an output of arco-make
@@ -28,6 +53,9 @@ time_dim = "time"
 
 # ==== POSTPROCESSING PIPELINES ====
 # Applied to the computed climatological mean dataset
+# Every variable's attributes, which replace the dataset's (arco-make 0.3.0 keeps them on both
+# paths): the cell methods of a daily climatology, the conditioned variables' names. Generated from
+# the historical dataset's attributes; `assign_var_attrs` replaces a variable's attributes whole.
 [[postprocess_climatology]]
 name = "assign_var_attrs"
 
@@ -35,10 +63,137 @@ name = "assign_var_attrs"
 long_name = "day of a 365-day year (bin)"
 comment = "Bin k is day k of a 365-day year (0 = Jan 1, 364 = Dec 31). In leap years, Feb 29 uses bin 58 (Feb 28) and later days use the bin of the same date: index with the day of year minus 1, minus 1 more after Feb 29 in leap years."
 
+[postprocess_climatology.thetao]
+standard_name = "sea_water_potential_temperature"
+long_name = "Temperature"
+units = "degrees_C"
+unit_long = "Degrees Celsius"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_climatology.so]
+standard_name = "sea_water_salinity"
+long_name = "Salinity"
+units = "1e-3"
+unit_long = "Practical Salinity Unit"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_climatology.uo]
+standard_name = "eastward_sea_water_velocity"
+long_name = "Eastward velocity"
+units = "m s-1"
+unit_long = "Meters per second"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_climatology.vo]
+standard_name = "northward_sea_water_velocity"
+long_name = "Northward velocity"
+units = "m s-1"
+unit_long = "Meters per second"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_climatology.zos]
+standard_name = "sea_surface_height_above_geoid"
+long_name = "Sea surface height"
+units = "m"
+unit_long = "Meters"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello"
+
+[postprocess_climatology.siconc]
+standard_name = "sea_ice_area_fraction"
+long_name = "sea-ice concentration where sea ice is present"
+units = "1"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello"
+comment = "Ice area over the cell's sea area (GLORYS12 siconc, no ice as 0). Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any. probability/sea_ice x this mean is the mean over all days with the days below 0.15 taken as 0."
+
+[postprocess_climatology.sivol]
+standard_name = "sea_ice_thickness"
+long_name = "sea-ice volume per area where sea ice is present"
+units = "m"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello"
+comment = "GLORYS12 siconc x sithick averaged over the cell's sea part. GLORYS12's thickness (mean over the ice) is sivol / siconc where siconc > 0. Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any. probability/sea_ice x this mean is the mean over all days with the days below 0.15 taken as 0."
+
+[postprocess_climatology.usic]
+long_name = "sea-ice concentration times eastward velocity where sea ice is present"
+units = "m s-1"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello"
+comment = "GLORYS12 siconc x usi averaged over the cell's sea part. The ice velocity (mean over the ice) is usic / siconc where siconc > 0. Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any. probability/sea_ice x this mean is the mean over all days with the days below 0.15 taken as 0."
+
+[postprocess_climatology.vsic]
+long_name = "sea-ice concentration times northward velocity where sea ice is present"
+units = "m s-1"
+cell_methods = "area: mean where sea time: mean within days time: mean over years"
+cell_measures = "area: areacello"
+comment = "GLORYS12 siconc x vsi averaged over the cell's sea part. The ice velocity (mean over the ice) is vsic / siconc where siconc > 0. Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any. probability/sea_ice x this mean is the mean over all days with the days below 0.15 taken as 0."
+
+[postprocess_climatology."10u"]
+standard_name = "eastward_wind"
+long_name = "10 metre U wind component"
+short_name = "u10"
+units = "m s**-1"
+cell_methods = "time: mean within days time: mean over years"
+
+[postprocess_climatology."10v"]
+standard_name = "northward_wind"
+long_name = "10 metre V wind component"
+short_name = "v10"
+units = "m s**-1"
+cell_methods = "time: mean within days time: mean over years"
+
+[postprocess_climatology."2t"]
+standard_name = "air_temperature"
+long_name = "2 metre temperature"
+short_name = "t2m"
+units = "K"
+cell_methods = "time: mean within days time: mean over years"
+
+[postprocess_climatology."2d"]
+standard_name = "dew_point_temperature"
+long_name = "2 metre dewpoint temperature"
+short_name = "d2m"
+units = "K"
+cell_methods = "time: mean within days time: mean over years"
+
+[postprocess_climatology.mslp]
+standard_name = "air_pressure_at_mean_sea_level"
+long_name = "Mean sea level pressure"
+short_name = "msl"
+units = "Pa"
+cell_methods = "time: mean within days time: mean over years"
+
+[postprocess_climatology.tp]
+standard_name = "lwe_thickness_of_precipitation_amount"
+long_name = "Total precipitation on wet days"
+short_name = "tp"
+units = "m"
+cell_methods = "time: sum within days time: mean over years"
+comment = "Over the wet days (total precipitation of at least 1 mm, tp >= 0.001 m) only, whose probability is probability/wet_day; NaN in bins without any. probability/wet_day x this mean is the mean over all days with the dry days' precipitation (below 1 mm) taken as 0."
+
+[postprocess_climatology.ssrd]
+standard_name = "integral_wrt_time_of_surface_downwelling_shortwave_flux_in_air"
+long_name = "Surface solar radiation downwards"
+short_name = "ssrd"
+units = "J m**-2"
+cell_methods = "time: sum within days time: mean over years"
+
+[postprocess_climatology.strd]
+standard_name = "integral_wrt_time_of_surface_downwelling_longwave_flux_in_air"
+long_name = "Surface thermal radiation downwards"
+short_name = "strd"
+units = "J m**-2"
+cell_methods = "time: sum within days time: mean over years"
+
 [[postprocess_climatology]]
 name = "assign_attrs"
 title = "ARCO-OCEAN Daily Climatology (1993 - 2023)"
-summary = "Multi-year daily climatological means computed from the daily ARCO-OCEAN dataset over the 1993–2023 reference period and using gaussian smoothing in a centered window of 29 days (scale factor: 7 days). Bins are days of a 365-day year (0 = Jan 1): Feb 29 values are pooled with Feb 28 (so that bin holds about a quarter more values) and later days of leap years use the bin of the same date; on Feb 29, use the Feb 28 values."
+summary = "Multi-year daily climatological means computed from the daily ARCO-OCEAN dataset over the 1993–2023 reference period and using gaussian smoothing in a centered window of 29 days (scale factor: 7 days). Bins are days of a 365-day year (0 = Jan 1): Feb 29 values are pooled with Feb 28 (so that bin holds about a quarter more values) and later days of leap years use the bin of the same date; on Feb 29, use the Feb 28 values. Total precipitation (tp) is over wet days only (at least 1 mm) and the sea-ice variables (siconc, sivol, usic, vsic) over days with sea ice only (concentration of at least 0.15): their probabilities are in the group probability."
 id = "https://doi.org/10.5281/zenodo.24471954"
 Conventions = "CF-1.8, ACDD-1.3"
 institution = "National Institute of Oceanography and Applied Geophysics - OGS"
@@ -60,7 +215,8 @@ name = "coverage_attrs"
 vertical_dim = "depth"
 time_dim = false
 
-# Applied to the computed anomaly standard deviation dataset
+# Applied to the computed anomaly standard deviation dataset (no standard names: a standard
+# deviation is not the quantity itself)
 [[postprocess_anomaly_std]]
 name = "assign_var_attrs"
 
@@ -68,10 +224,122 @@ name = "assign_var_attrs"
 long_name = "day of a 365-day year (bin)"
 comment = "Bin k is day k of a 365-day year (0 = Jan 1, 364 = Dec 31). In leap years, Feb 29 uses bin 58 (Feb 28) and later days use the bin of the same date: index with the day of year minus 1, minus 1 more after Feb 29 in leap years."
 
+[postprocess_anomaly_std.thetao]
+long_name = "Temperature: anomaly standard deviation"
+units = "degrees_C"
+unit_long = "Degrees Celsius"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_anomaly_std.so]
+long_name = "Salinity: anomaly standard deviation"
+units = "1e-3"
+unit_long = "Practical Salinity Unit"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_anomaly_std.uo]
+long_name = "Eastward velocity: anomaly standard deviation"
+units = "m s-1"
+unit_long = "Meters per second"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_anomaly_std.vo]
+long_name = "Northward velocity: anomaly standard deviation"
+units = "m s-1"
+unit_long = "Meters per second"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello volume: volcello"
+
+[postprocess_anomaly_std.zos]
+long_name = "Sea surface height: anomaly standard deviation"
+units = "m"
+unit_long = "Meters"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello"
+
+[postprocess_anomaly_std.siconc]
+long_name = "sea-ice concentration where sea ice is present: anomaly standard deviation"
+units = "1"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello"
+comment = "Ice area over the cell's sea area (GLORYS12 siconc, no ice as 0). Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any."
+
+[postprocess_anomaly_std.sivol]
+long_name = "sea-ice volume per area where sea ice is present: anomaly standard deviation"
+units = "m"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello"
+comment = "GLORYS12 siconc x sithick averaged over the cell's sea part. GLORYS12's thickness (mean over the ice) is sivol / siconc where siconc > 0. Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any."
+
+[postprocess_anomaly_std.usic]
+long_name = "sea-ice concentration times eastward velocity where sea ice is present: anomaly standard deviation"
+units = "m s-1"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello"
+comment = "GLORYS12 siconc x usi averaged over the cell's sea part. The ice velocity (mean over the ice) is usic / siconc where siconc > 0. Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any."
+
+[postprocess_anomaly_std.vsic]
+long_name = "sea-ice concentration times northward velocity where sea ice is present: anomaly standard deviation"
+units = "m s-1"
+cell_methods = "area: mean where sea time: mean within days time: standard_deviation over years"
+cell_measures = "area: areacello"
+comment = "GLORYS12 siconc x vsi averaged over the cell's sea part. The ice velocity (mean over the ice) is vsic / siconc where siconc > 0. Over the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) only, whose probability is probability/sea_ice; NaN in bins without any."
+
+[postprocess_anomaly_std."10u"]
+long_name = "10 metre U wind component: anomaly standard deviation"
+short_name = "u10"
+units = "m s**-1"
+cell_methods = "time: mean within days time: standard_deviation over years"
+
+[postprocess_anomaly_std."10v"]
+long_name = "10 metre V wind component: anomaly standard deviation"
+short_name = "v10"
+units = "m s**-1"
+cell_methods = "time: mean within days time: standard_deviation over years"
+
+[postprocess_anomaly_std."2t"]
+long_name = "2 metre temperature: anomaly standard deviation"
+short_name = "t2m"
+units = "K"
+cell_methods = "time: mean within days time: standard_deviation over years"
+
+[postprocess_anomaly_std."2d"]
+long_name = "2 metre dewpoint temperature: anomaly standard deviation"
+short_name = "d2m"
+units = "K"
+cell_methods = "time: mean within days time: standard_deviation over years"
+
+[postprocess_anomaly_std.mslp]
+long_name = "Mean sea level pressure: anomaly standard deviation"
+short_name = "msl"
+units = "Pa"
+cell_methods = "time: mean within days time: standard_deviation over years"
+
+[postprocess_anomaly_std.tp]
+long_name = "Total precipitation on wet days: anomaly standard deviation"
+short_name = "tp"
+units = "m"
+cell_methods = "time: sum within days time: standard_deviation over years"
+comment = "Over the wet days (total precipitation of at least 1 mm, tp >= 0.001 m) only, whose probability is probability/wet_day; NaN in bins without any."
+
+[postprocess_anomaly_std.ssrd]
+long_name = "Surface solar radiation downwards: anomaly standard deviation"
+short_name = "ssrd"
+units = "J m**-2"
+cell_methods = "time: sum within days time: standard_deviation over years"
+
+[postprocess_anomaly_std.strd]
+long_name = "Surface thermal radiation downwards: anomaly standard deviation"
+short_name = "strd"
+units = "J m**-2"
+cell_methods = "time: sum within days time: standard_deviation over years"
+
 [[postprocess_anomaly_std]]
 name = "assign_attrs"
 title = "ARCO-OCEAN Daily Anomaly Standard Deviations (1993 - 2023)"
-summary = "Multi-year daily anomaly standard deviations computed from the daily ARCO-OCEAN dataset over the 1993–2023 reference period and using gaussian smoothing in a centered window of 29 days (scale factor: 7 days). Bins are days of a 365-day year (0 = Jan 1): Feb 29 values are pooled with Feb 28 (so that bin holds about a quarter more values) and later days of leap years use the bin of the same date; on Feb 29, use the Feb 28 values."
+summary = "Multi-year daily anomaly standard deviations computed from the daily ARCO-OCEAN dataset over the 1993–2023 reference period and using gaussian smoothing in a centered window of 29 days (scale factor: 7 days). Bins are days of a 365-day year (0 = Jan 1): Feb 29 values are pooled with Feb 28 (so that bin holds about a quarter more values) and later days of leap years use the bin of the same date; on Feb 29, use the Feb 28 values. Total precipitation (tp) is over wet days only (at least 1 mm) and the sea-ice variables (siconc, sivol, usic, vsic) over days with sea ice only (concentration of at least 0.15): their probabilities are in the group probability."
 id = "https://doi.org/10.5281/zenodo.24471954"
 Conventions = "CF-1.8, ACDD-1.3"
 institution = "National Institute of Oceanography and Applied Geophysics - OGS"
@@ -90,6 +358,50 @@ featureType = "grid"
 [[postprocess_anomaly_std]]
 name = "coverage_attrs"
 vertical_dim = "depth"
+time_dim = false
+
+# Applied to the events' probabilities
+[[postprocess_probability]]
+name = "assign_var_attrs"
+
+[postprocess_probability.time]
+long_name = "day of a 365-day year (bin)"
+comment = "Bin k is day k of a 365-day year (0 = Jan 1, 364 = Dec 31). In leap years, Feb 29 uses bin 58 (Feb 28) and later days use the bin of the same date: index with the day of year minus 1, minus 1 more after Feb 29 in leap years."
+
+[postprocess_probability.wet_day]
+long_name = "probability of a wet day"
+units = "1"
+comment = "Weighted share of the wet days (total precipitation of at least 1 mm, tp >= 0.001 m) among the days with a value, over the climatology's window. Times climatology/tp, it gives the mean precipitation over all days with the dry days' (below 1 mm) taken as 0."
+
+[postprocess_probability.sea_ice]
+long_name = "probability of sea ice"
+units = "1"
+cell_measures = "area: areacello"
+comment = "Weighted share of the days with sea ice (sea-ice concentration of at least 0.15, siconc >= 0.15) among the days with a value, over the climatology's window: the 15 % sea-ice extent convention. NaN over land. Times climatology/siconc (sivol, usic, vsic), it gives their mean over all days with the days below 0.15 taken as 0."
+
+
+[[postprocess_probability]]
+name = "assign_attrs"
+title = "ARCO-OCEAN Daily Probabilities of Wet Days and Sea Ice (1993 - 2023)"
+summary = "Multi-year daily probabilities of a wet day (total precipitation of at least 1 mm) and of sea ice (sea-ice concentration of at least 0.15) computed from the daily ARCO-OCEAN dataset over the 1993–2023 reference period: the share of the days with a value where the event occurs, weighted as the climatology, with gaussian smoothing in a centered window of 29 days (scale factor: 7 days). Bins are days of a 365-day year (0 = Jan 1): Feb 29 values are pooled with Feb 28 (so that bin holds about a quarter more values) and later days of leap years use the bin of the same date; on Feb 29, use the Feb 28 values. Times the conditional climatology (climatology/tp, climatology/siconc, ...), a probability gives the mean over all days with those outside the event taken as 0."
+id = "https://doi.org/10.5281/zenodo.24471954"
+Conventions = "CF-1.8, ACDD-1.3"
+institution = "National Institute of Oceanography and Applied Geophysics - OGS"
+creator_name = "OGS ARCO-OCEAN Development Team"
+source = "Derived from the ARCO-OCEAN historical dataset at the same resolution (DOI: 10.5281/zenodo.24471954)"
+history = "Multi-year daily probabilities of events of the ARCO-OCEAN historical dataset over 1993–2023, with gaussian smoothing; written as an Icechunk repository (Zarr v3), in chunks of one bin, sharded by 8 bins."
+license = "CC-BY-4.0"
+attribution = "Generated using E.U. Copernicus Marine Service Information (GLORYS12, https://doi.org/10.48670/moi-00021). Contains modified Copernicus Climate Change Service information 2026 (ERA5, https://doi.org/10.24381/cds.adbb2d47, CC BY 4.0). Neither the European Commission nor ECMWF nor Mercator Ocean International is responsible for any use that may be made of the Copernicus information or data it contains."
+references = "https://github.com/stefanocampanella/arco-ocean"
+time_coverage_start = "1993-01-01T00:00:00Z"
+time_coverage_end = "2023-12-31T00:00:00Z"
+time_coverage_resolution = "P1D"
+climatology_base_period = "1993 - 2023"
+featureType = "grid"
+
+# 2D variables only: no vertical extent.
+[[postprocess_probability]]
+name = "coverage_attrs"
 time_dim = false
 
 # ==== RETRIES ====
