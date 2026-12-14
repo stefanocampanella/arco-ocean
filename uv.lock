@@ -259,7 +259,7 @@ notebooks = [
 
 [package.metadata]
 requires-dist = [
-    { name = "arcomake", git = "https://github.com/stefanocampanella/arco-make.git?rev=v0.3.0" },
+    { name = "arcomake", git = "https://github.com/stefanocampanella/arco-make.git?rev=v0.3.1" },
     { name = "click" },
     { name = "pydantic", specifier = ">=2.11" },
 ]
@@ -298,8 +298,8 @@ notebooks = [
 
 [[package]]
 name = "arcomake"
-version = "0.3.0"
-source = { git = "https://github.com/stefanocampanella/arco-make.git?rev=v0.3.0#035e50d63904a4316e83a959b470557e1c10d9dd" }
+version = "0.3.1"
+source = { git = "https://github.com/stefanocampanella/arco-make.git?rev=v0.3.1#a51724e0b9cad358b31906fb270aabe46d78cb70" }
 dependencies = [
     { name = "aiohttp" },
     { name = "botocore", extra = ["crt"] },
