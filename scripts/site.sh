@@ -6,8 +6,10 @@
 #
 # Build the ARCO-OCEAN site (docs/, mystmd), or preview it. The marimo notebooks (notebooks/*.py)
 # are exported first to docs/notebooks/<name>.ipynb (not committed), their text and code in their
-# order, without running them (some read the whole dataset); mystmd renders them as pages, all
-# of them (docs/myst.yml lists the folder). pages.yml builds the site this way, with --strict.
+# order, without running them (some read the whole dataset); the Jupyter notebooks
+# (notebooks/*.ipynb) are copied there as they are, with the outputs they were saved with. mystmd
+# renders them as pages, all of them (docs/myst.yml lists the folder). pages.yml builds the site
+# this way, with --strict.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh
@@ -57,8 +59,8 @@ shopt -s nullglob
 [[ ${#STRICT[@]} -eq 0 || "${COMMAND}" == build ]] || die "--strict goes with build."
 command -v uvx >/dev/null 2>&1 || die "uv (uvx) is needed."
 
-# marimo names cells alike in every notebook (Hbol, MJUe, ...): the ids take the notebook's
-# name, which mystmd needs unique across the site.
+# marimo names cells alike in every notebook (Hbol, MJUe, ...), and Jupyter's ids may repeat
+# across notebooks: the ids take the notebook's name, which mystmd needs unique across the site.
 unique_ids() {
     python3 -I - "$1" "$2" <<'EOF'
 import json, sys
@@ -83,11 +85,18 @@ for NOTEBOOK in "${NOTEBOOKS[@]+"${NOTEBOOKS[@]}"}"; do
         "${NOTEBOOK}" -o "${EXPORTS}/${NAME}.ipynb"
     unique_ids "${EXPORTS}/${NAME}.ipynb" "${NAME}"
 done
+JUPYTER_NOTEBOOKS=("${CHECKOUT}"/notebooks/*.ipynb)
+for NOTEBOOK in "${JUPYTER_NOTEBOOKS[@]+"${JUPYTER_NOTEBOOKS[@]}"}"; do
+    NAME="$(basename "${NOTEBOOK}" .ipynb)"
+    cp "${NOTEBOOK}" "${EXPORTS}/${NAME}.ipynb"
+    unique_ids "${EXPORTS}/${NAME}.ipynb" "${NAME}"
+done
 
 cd "${CHECKOUT}/docs"
 if [[ "${COMMAND}" == start ]]; then
-    # Edits to the notebooks reach the preview: each export is redone on change (its ids then
-    # marimo's own: the preview may warn of duplicates, the build does not).
+    # Edits to the marimo notebooks reach the preview: each export is redone on change (its ids
+    # then marimo's own: the preview may warn of duplicates, the build does not). The Jupyter
+    # notebooks are copied once: a new save shows after a restart.
     WATCHERS=()
     trap 'kill "${WATCHERS[@]+"${WATCHERS[@]}"}" 2>/dev/null || true' EXIT
     for NOTEBOOK in "${NOTEBOOKS[@]+"${NOTEBOOKS[@]}"}"; do

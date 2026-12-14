@@ -66,8 +66,10 @@ indent-width = 2
 extend-exclude = ["tests/bats/helpers"]
 
 [tool.ruff.format]
-# marimo writes its notebooks in its own form (4-space indentation) whenever they are saved.
-exclude = ["notebooks/*.py"]
+# marimo writes its notebooks in its own form (4-space indentation) whenever they are saved; the
+# Jupyter notebooks keep the 4 spaces of Python tutorials (and their stored outputs, which a
+# reformatting would leave stale).
+exclude = ["notebooks/*.py", "notebooks/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]

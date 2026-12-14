@@ -13,7 +13,7 @@ Neither the European Commission nor ECMWF nor Mercator Ocean International is re
 
 The Copernicus Marine Service licence (clause 2.6) asks that its record-keeping requirement be passed on: users of the ocean and sea-ice variables are asked to keep records of their use of the data, enough to document and trace it, and to make them available to the Copernicus Marine Service on reasonable notice.
 
-The code of this repository (scripts, recipes, documentation) is released under the MIT licence ([LICENSE](https://github.com/stefanocampanella/arco-ocean/blob/main/LICENSE)); the ONI tutorial, adapted from [Climatematch](https://comptools.climatematch.io/)'s, under its licences, CC BY 4.0 for the text and the BSD 3-Clause License for the code. The animation and the icon in `docs/assets/images/` show the dataset's values: they are released under CC BY 4.0, as the data, with the credit given under the animation, on the [home page](index.md).
+The code of this repository (scripts, recipes, documentation) is released under the MIT licence ([LICENSE](https://github.com/stefanocampanella/arco-ocean/blob/main/LICENSE)); the ONI tutorial, adapted from [Climatematch](https://comptools.climatematch.io/)'s, under its licences, CC BY 4.0 for the text and the BSD 3-Clause License for the code. The ENSO tutorial's text and code are under the MIT licence, and its figures and tables, which show the dataset's values, under CC BY 4.0, as the data, with the credit given in its introduction. The animation and the icon in `docs/assets/images/` show the dataset's values: they are released under CC BY 4.0, as the data, with the credit given under the animation, on the [home page](index.md).
 
 ## Citation
 

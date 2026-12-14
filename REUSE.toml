@@ -26,6 +26,15 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Stefano Campanella"
 SPDX-License-Identifier = "CC-BY-4.0"
 
+# The ENSO tutorial, a Jupyter notebook (it cannot carry a header of its own): its text and code
+# under MIT, its stored figures and tables, which show the dataset's values, under CC BY 4.0, as
+# the data, with the credit given in its introduction.
+[[annotations]]
+path = ["notebooks/enso_ocean_atmosphere.ipynb"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Stefano Campanella"
+SPDX-License-Identifier = "MIT AND CC-BY-4.0"
+
 # The citations of the DOIs the site cites, from doi.org (Crossref and DataCite metadata, CC0), so
 # that the site builds without asking doi.org (docs/references.bib).
 [[annotations]]
