@@ -29,5 +29,6 @@ The first version of ARCO-OCEAN (0.25°, 10 levels, waves, Zarr version 2) stays
 ## Tutorials
 
 1. [Computing the Oceanic El Nino Index (ONI) with Xarray and ARCO-OCEAN](https://github.com/stefanocampanella/arco-ocean/blob/main/notebooks/oni.py) (written for the first version: its paths and variables are those of the 0.25°, 10-level dataset)
+2. [Forecasting and reconstructing El Niño 2023-24 with linear models and ARCO-OCEAN](https://github.com/stefanocampanella/arco-ocean/blob/main/notebooks/enso_ocean_atmosphere.ipynb): principal components and vector autoregressions of the tropical Indo-Pacific at 1°, a forecast of the ocean alone and a reconstruction driven by the atmosphere, and tests of the atmosphere's exogeneity
 
-The tutorials are [marimo](https://marimo.io) notebooks, also shown on [the site](https://stefanocampanella.github.io/arco-ocean/) (Notebooks): `uvx marimo edit --sandbox notebooks/oni.py` opens one in an environment of its own, with the dependencies it lists.
+The tutorials are shown on [the site](https://stefanocampanella.github.io/arco-ocean/) (Notebooks). The ONI tutorial is a [marimo](https://marimo.io) notebook: `uvx marimo edit --sandbox notebooks/oni.py` opens it in an environment of its own, with the dependencies it lists. The ENSO tutorial is a Jupyter notebook, saved with its outputs (it reads about 4 GB of data in about 10 minutes); its introduction gives the command that opens it in an environment of its own.
