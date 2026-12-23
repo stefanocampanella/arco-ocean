@@ -328,33 +328,10 @@ def test_the_schema_describes_the_published_document() -> None:
   assert schema["properties"]["state"]["enum"] == ["running", "finished", "failed"]
 
 
-def test_the_statistics_have_a_state_not_a_progress(tmp_path, files) -> None:
-  state, published = files
-  repo = tmp_path / "statistics" / "res=1p0"
-  document = run(
-    state, published, "start", "--kind", "statistics", "--name", "historical_res-1p0",
-    "--repo", str(repo),
-  )  # fmt: skip
-  assert (document["kind"], document["state"]) == ("statistics", "running")
-  assert (document["start"], document["end"], document["done_until"]) == (None, None, None)
-  # Written in one commit at the end: nothing to read while they run.
-  complete(repo, ("1993-01-01", "1993-02-02"))
-  document = run(state, published, "beat")
-  assert (document["done_until"], document["last_commit_at"]) == (None, None)
-  document = run(state, published, "end", "finished")
-  assert document["state"] == "finished" and document["last_commit_at"].endswith("Z")
-  assert document["done_until"] is None
-
-
-def test_the_kinds_take_their_dates(files) -> None:
+def test_a_download_needs_its_end(files) -> None:
   state, published = files
   result = invoke(state, published, "start", "--name", "n", "--repo", "/x")
-  assert result.exit_code == 2 and "a download needs --end" in result.output
-  result = invoke(
-    state, published, "start", "--kind", "statistics", "--name", "n", "--repo", "/x",
-    "--end", "1993-06-01",
-  )  # fmt: skip
-  assert result.exit_code == 2 and "the statistics take no --start nor --end" in result.output
+  assert result.exit_code == 2 and "--end" in result.output
 
 
 def test_the_summary_for_an_issue(tmp_path, files) -> None:
@@ -372,20 +349,13 @@ def test_the_summary_for_an_issue(tmp_path, files) -> None:
   assert (
     "- Period: 1993-01-01 to 2026-07-01 (excluded), stored up to: – (excluded)" in result.output
   )
-  statistics = state.with_name("statistics.json")
-  CliRunner().invoke(
-    cli,
-    ["progress", "--state-file", str(statistics), "start", "--kind", "statistics",
-     "--name", "historical_res-1p0", "--repo", "/x"],
-  )  # fmt: skip
-  result = CliRunner().invoke(cli, ["progress", "--state-file", str(statistics), "summary"])
-  assert result.output.startswith(r"**Statistics historical\_res-1p0: running.**")
-  assert "Period" not in result.output
 
 
 def test_get_prints_a_published_field(tmp_path, files) -> None:
   state, published = files
-  run(state, published, "start", "--kind", "statistics", "--name", "n", "--repo", str(tmp_path))
+  run(
+    state, published, "start", "--name", "n", "--repo", str(tmp_path / "r"), "--end", "1993-06-01"
+  )
   started = json.loads(published.read_text())["started_at"]
   result = invoke(state, published, "get", "started_at")
   assert (result.exit_code, result.output) == (0, f"{started}\n")

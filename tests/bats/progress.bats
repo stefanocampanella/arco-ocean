@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Stefano Campanella
 # SPDX-License-Identifier: MIT
 #
-# scripts/download.sh and climatology.sh --status-url and --alert: the progress they publish (the
+# scripts/download.sh --status-url and --alert: the progress they publish (the
 # package's `arco-ocean progress`, really run), read from the blocks a stand-in arco-make commits
 # into the output repository as arco-make does (fixtures/blocks.py), and the reports they hand to
 # a stand-in alert.sh.
@@ -173,7 +173,7 @@ download() {
 # The scripts copied into the project with a stand-in alert.sh (the real one would reach GitHub),
 # which records its arguments.
 with_alert_stub() {
-    copy_scripts download.sh climatology.sh
+    copy_scripts download.sh
     stub_at "${PROJECT}/scripts/alert.sh"
 }
 
@@ -238,29 +238,6 @@ alerted() {
     assert_output --partial "--alert cannot report"
     run calls
     refute_line --partial "arco-make"
-}
-
-@test "the statistics publish their state, and --alert reports a failure" {
-    with_alert_stub
-    mkdir -p "${PROJECT}/configs/climatology"
-    touch "${PROJECT}/configs/climatology/historical_res-1p0.toml"
-    local PUBLISHED="${PROJECT}/www/statistics.json"
-    # The computation writes its output in one commit (an empty run here: the repository made).
-    FAKE_BLOCKS=" " run bash "${PROJECT}/scripts/climatology.sh" --project-dir "${PROJECT}" \
-        --virtual-env "${PROJECT}/venv" --env-file "" --status-url "${PUBLISHED}" \
-        historical_res-1p0
-    assert_success
-    assert_equal "$(published 'd["kind"], d["state"], d["start"], d["end"], d["done_until"]')" \
-        "('statistics', 'finished', None, None, None)"
-    assert_equal "$(published 'd["last_commit_at"] is not None')" True
-    FAKE_CODE=1 run bash "${PROJECT}/scripts/climatology.sh" --project-dir "${PROJECT}" \
-        --virtual-env "${PROJECT}/venv" --env-file "" --status-url "${PUBLISHED}" --alert \
-        historical_res-1p0
-    assert_failure 1
-    assert_equal "$(published 'd["state"], "rerun it." in d["detail"]')" "('failed', True)"
-    alerted failed
-    run grep "^alert.sh" "${CALLS}"
-    assert_line --regexp "^alert.sh --kind statistics --name historical_res-1p0 --state-file .*/logs/climatology/progress_historical_res-1p0.json --exit-status 1 --run-started .* failed$"
 }
 
 @test "a resumed download shows the failed run's blocks before a block of its own" {

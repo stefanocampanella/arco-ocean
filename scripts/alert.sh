@@ -10,14 +10,14 @@
 #   or succeeds (OnSuccess=, EVENT finished), as arco-ocean-alert@EVENT.service
 #   (scripts/install_units.sh --alerts). failed: a comment on the open issue labelled
 #   forecast-alert, or a new one; finished: the open issues, if any, closed with a comment.
-# - a one-off run (--kind download or statistics, --name RECIPE): download.sh and climatology.sh
-#   --alert run it when they end, with their exit status. failed: a comment on the open issue of
-#   that recipe (labelled download-alert or statistics-alert, its title naming the recipe, which
-#   is how it is found: keep it), or a new one; finished: that recipe's open issues closed. A
+# - a one-off run (--kind download, --name RECIPE): download.sh --alert runs it when it ends, with
+#   its exit status. failed: a comment on the open issue of
+#   that recipe (labelled download-alert, its title naming the recipe, which is how it is found:
+#   keep it), or a new one; finished: that recipe's open issues closed. A
 #   report still trying when a later run of the recipe has started (--run-started, the run's start
 #   in its state file) is dropped: it would reopen, or close, the later run's issue.
-# --check checks what a report needs (gh, the token) and exits: the scripts run it when they
-# start, so that a missing token fails then, not days later.
+# --check checks what a report needs (gh, the token) and exits: download.sh runs it when it
+# starts, so that a missing token fails then, not days later.
 # GitHub notifies the repository's watchers of each. A report that fails (GitHub or the network
 # down) is tried again (--attempts, --retry-delay), each attempt a run of this script with the
 # same environment, MONITOR_* included.
@@ -45,8 +45,8 @@ SYNOPSIS
 
 DESCRIPTION
     Options:
-        --kind KIND          forecast (default; run by systemd), download or statistics (a
-                             one-off run: download.sh, climatology.sh --alert).
+        --kind KIND          forecast (default; run by systemd) or download (a one-off run:
+                             download.sh --alert).
         --name RECIPE        The one-off run's recipe (e.g. historical_res-0p25).
         --exit-status N      The one-off run's exit status.
         --run-started TIME   The one-off run's start, as its state file has it (started_at).
@@ -107,16 +107,16 @@ fi
 case "${KIND}" in
     forecast)
         if [[ -n "${NAME}" || -n "${EXIT_STATUS}" ]]; then
-            die "--name and --exit-status are a one-off run's (--kind download or statistics)."
+            die "--name and --exit-status are a one-off run's (--kind download)."
         fi ;;
-    download|statistics)
+    download)
         if [[ "${CHECK}" == false ]]; then
             # The name goes into the issue's title and the search for it: a recipe's characters
             # only.
             [[ "${NAME}" =~ ^[A-Za-z0-9_.-]+$ ]] || die "--kind ${KIND} needs --name RECIPE (letters, digits, _ . -)."
             [[ "${EXIT_STATUS}" =~ ^[0-9]+$ ]] || die "--kind ${KIND} needs --exit-status N."
         fi ;;
-    *) die "--kind is forecast, download or statistics (got '${KIND}')." ;;
+    *) die "--kind is forecast or download (got '${KIND}')." ;;
 esac
 positive_integer --attempts "${ATTEMPTS}"
 seconds --retry-delay "${RETRY_DELAY}"
@@ -173,10 +173,6 @@ case "${KIND}" in
         TITLE="Download ${NAME} failed"
         LABEL_DESCRIPTION="A download failed (scripts/download.sh --alert)"
         RECOVERED="Recovered: a download of ${NAME} succeeded at ${NOW}." ;;
-    statistics)
-        TITLE="Statistics ${NAME} failed"
-        LABEL_DESCRIPTION="A computation of statistics failed (scripts/climatology.sh --alert)"
-        RECOVERED="Recovered: the statistics of ${NAME} were computed at ${NOW}." ;;
 esac
 
 # The token goes to gh in its environment only, never on a command line.
@@ -270,17 +266,12 @@ else
         "${NOT_PUBLISHED}") WHAT="A forecast run is not published yet: the runs before are stored." ;;
         *) WHAT="See its log." ;;
     esac
-    if [[ "${KIND}" == download ]]; then
-        RUN="The download of \`${NAME}\`" LOGS="logs/download/"
-    else
-        RUN="The statistics of \`${NAME}\`" LOGS="logs/climatology/"
-    fi
     BODY="$(cat <<EOF
-**${RUN} failed** at ${NOW}, exit status \`${EXIT_STATUS}\`. ${WHAT}
+**The download of \`${NAME}\` failed** at ${NOW}, exit status \`${EXIT_STATUS}\`. ${WHAT}
 
 $(summary)
 
-How to continue: the summary's first line. Logs, on the machine that ran it: in its log directory (\`${LOGS}\` in the checkout, unless \`--log-dir\` was given).
+How to continue: the summary's first line. Logs, on the machine that ran it: in its log directory (\`logs/download/\` in the checkout, unless \`--log-dir\` was given).
 
 This issue is closed when a later run of \`${NAME}\` succeeds; each failure until then adds a comment.
 EOF

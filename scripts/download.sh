@@ -150,7 +150,7 @@ if [[ "${EXTEND}" == false ]]; then
     PROGRESS_START=(--start "${START_DATE}")
     AGAIN="rerun it with --resume."
 fi
-progress_run download "${NAME}" "${OUTPUT}" "${AGAIN}" --end "${END_DATE}" \
+progress_run "${NAME}" "${OUTPUT}" "${AGAIN}" --end "${END_DATE}" \
     "${PROGRESS_START[@]+"${PROGRESS_START[@]}"}"
 
 STATUS=0

@@ -7,14 +7,11 @@
 //   status` writes it; `arco-ocean heartbeat-schema` prints the document's schema);
 // - {"show": "historical"}: the historical downloads, each resolution's run once, judged from
 //   their progresses (`arco-ocean progress`, through scripts/download.sh --status-url; `arco-ocean
-//   progress-schema`), one document per resolution;
-// - {"show": "statistics"}: the statistics (climatology, anomaly standard deviation), each
-//   resolution's computed once, judged from the same documents (`arco-ocean progress --kind
-//   statistics`, through scripts/climatology.sh --status-url): a state, no progress.
+//   progress-schema`), one document per resolution.
 // One module: the directive copies this file alone, so it imports nothing. The judgements are
 // pure functions, tested by tests/js/*.test.js; the widget reads its document every minute.
-// `?status=URL` (the forecast's heartbeat), `?progress=PREFIX` (where the historical progresses
-// are: PREFIX + "res=<res>.json") and `?statistics=PREFIX` (the statistics') in the page's address
+// `?status=URL` (the forecast's heartbeat) and `?progress=PREFIX` (where the historical progresses
+// are: PREFIX + "res=<res>.json") in the page's address
 // read other documents (a test copy, say). Nothing here runs on import: Node's tests import it without
 // a page.
 
@@ -24,8 +21,6 @@ export const DEFAULT_STATUS_URL =
 // bucket's layout (scripts/download.sh --status-url s3://ogs-arco-ocean/status/historical/res=0p25.json).
 export const DEFAULT_PROGRESS_PREFIX =
   "https://ogs-arco-ocean.s3.eu-south-1.amazonaws.com/status/historical/";
-export const DEFAULT_STATISTICS_PREFIX =
-  "https://ogs-arco-ocean.s3.eu-south-1.amazonaws.com/status/statistics/";
 export const HISTORICAL_RESOLUTIONS = ["0p25", "0p5", "1p0"];
 
 const MINUTE = 60 * 1000;
@@ -297,7 +292,6 @@ export function assessProgress(progress, now = Date.now()) {
       detail: `The progress has an unknown format (schema ${progress.schema}).`,
     };
   }
-  if (progress.kind === "statistics") return assessStatistics(progress, now);
   const done = doneText(progress);
   const unread = progress.error ? ` (${progress.error}: the next update tries again)` : "";
   if (progress.state === "running") {
@@ -353,49 +347,6 @@ export function assessProgress(progress, now = Date.now()) {
   };
 }
 
-// The statistics' state (`assessProgress` of a document of kind "statistics"): computed in one
-// commit, they have a state and times, no progress.
-function assessStatistics(statistics, now) {
-  if (statistics.state === "running") {
-    const silence = staleFor(statistics, now);
-    if (silence !== null) {
-      return {
-        status: "stale",
-        label: "Stale",
-        detail:
-          `No update for ${duration(silence)}: the computation stopped without reporting (the ` +
-          "machine down or the process killed). Rerun it.",
-      };
-    }
-    return {
-      status: "downloading",
-      label: "Computing",
-      detail: `Computing, for ${duration(now - Date.parse(statistics.started_at))}.`,
-    };
-  }
-  if (statistics.state === "finished") {
-    return {
-      status: "finished",
-      label: "Finished",
-      detail:
-        statistics.detail ??
-        `Stored at ${utc(statistics.last_commit_at ?? statistics.ended_at)}.`,
-    };
-  }
-  if (statistics.state === "failed") {
-    return {
-      status: "aborted",
-      label: "Failed",
-      detail: statistics.detail ?? "The computation failed: rerun it.",
-    };
-  }
-  return {
-    status: "unknown",
-    label: "Unknown",
-    detail: `The state has an unknown value (${statistics.state}).`,
-  };
-}
-
 // The headline's state among the resolutions: the most worrying first.
 const SEVERITY = ["aborted", "stale", "unknown", "downloading", "finished"];
 
@@ -412,26 +363,11 @@ function verdictOf(entry, now) {
   return entry.unreadable ? UNREADABLE : assessProgress(entry.progress, now);
 }
 
-// What the headlines say of the historical downloads and of the statistics when none has
-// published, or every one published is finished.
-const HEADLINES = {
-  historical: {
-    none: "No historical download has published its progress yet",
-    finished: "every day stored",
-  },
-  statistics: {
-    none: "No computation of statistics has published its state yet",
-    finished: "stored",
-  },
-};
-
-// The state of the historical downloads (`card` "historical") or of the statistics
-// ("statistics") as the card's headline shows it, from each resolution's document (`entries`:
+// The state of the historical downloads as the card's headline shows it, from each resolution's document (`entries`:
 // {res, progress, unreadable}; progress null where there is none: not started if not
 // `unreadable`): the most worrying resolution's verdict, named, and the resolutions not started;
 // finished when every one published is.
-export function assessRuns(entries, now = Date.now(), card = "historical") {
-  const words = HEADLINES[card];
+export function assessRuns(entries, now = Date.now()) {
   const judged = (entries ?? [])
     .filter((entry) => entry.progress || entry.unreadable)
     .map((entry) => ({ res: entry.res, verdict: verdictOf(entry, now) }));
@@ -440,7 +376,8 @@ export function assessRuns(entries, now = Date.now(), card = "historical") {
     return {
       status: "unknown",
       label: "Unknown",
-      detail: `${words.none}, or the bucket cannot be reached.`,
+      detail:
+        "No historical download has published its progress yet, or the bucket cannot be reached.",
     };
   }
   const rank = (entry) => SEVERITY.indexOf(entry.verdict.status);
@@ -453,7 +390,7 @@ export function assessRuns(entries, now = Date.now(), card = "historical") {
     return {
       status: "finished",
       label: "Finished",
-      detail: `${names}: ${words.finished}.${notStarted}`,
+      detail: `${names}: every day stored.${notStarted}`,
     };
   }
   return {
@@ -505,26 +442,6 @@ const PROGRESS_MARKUP = `
       <caption>Each resolution's download</caption>
       <thead>
         <tr><th scope="col">Resolution</th><th scope="col">State</th><th scope="col">Period</th><th scope="col">Last day stored</th><th scope="col">Last block committed</th><th scope="col">Last update</th></tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </div>
-  <p class="note">Checked at <span data-field="checked">–</span>; checked again every minute.</p>
-`;
-
-const STATISTICS_MARKUP = `
-  <div class="status-card" data-status="unknown" aria-live="polite">
-    <div class="status-head">
-      <span class="status-icon" aria-hidden="true"></span>
-      <span class="status-label">Checking…</span>
-    </div>
-    <p class="status-detail">Reading the state.</p>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <caption>Each resolution's statistics</caption>
-      <thead>
-        <tr><th scope="col">Resolution</th><th scope="col">State</th><th scope="col">Started</th><th scope="col">Last update</th><th scope="col">Stored</th></tr>
       </thead>
       <tbody></tbody>
     </table>
@@ -644,12 +561,11 @@ function stateCell(row, entry, now) {
 }
 
 // Show each resolution's document (`entries`: {res, progress, unreadable}; none: unshown) in the
-// widget's element, as judged at `now`: the headline (`assessRuns` for `card`), then a row per
-// resolution, its resolution and state, then the card's own cells (`cells(row, progress, now)`,
-// progress null where there is none).
-function showRows(el, entries, now, card, cells) {
+// widget's element, as judged at `now`: the headline (`assessRuns`), then a row per resolution, its
+// resolution and state, then `progressCells` (progress null where there is none).
+export function showProgress(el, entries, now) {
   const all = entries ?? unshown();
-  showHeadline(el, assessRuns(all, now, card));
+  showHeadline(el, assessRuns(all, now));
   const body = el.querySelector("tbody");
   body.replaceChildren();
   for (const entry of all) {
@@ -657,7 +573,7 @@ function showRows(el, entries, now, card, cells) {
     cell(row, resolutionLabel(entry.res));
     stateCell(row, entry, now);
     const ok = entry.progress && entry.progress.schema === 1;
-    cells(row, ok ? entry.progress : null, now, entry.res);
+    progressCells(row, ok ? entry.progress : null, now, entry.res);
     body.append(row);
   }
   el.querySelector('[data-field="checked"]').textContent = utc(new Date(now).toISOString());
@@ -686,42 +602,15 @@ function progressCells(row, progress, now, res) {
   dateCell(row, progress ? ago(progress.updated_at, now) : "–");
 }
 
-// The statistics' cells: started, last update, stored.
-function statisticsCells(row, statistics, now) {
-  dateCell(row, statistics ? utc(statistics.started_at) : "–");
-  dateCell(row, statistics ? ago(statistics.updated_at, now) : "–");
-  dateCell(row, statistics?.last_commit_at ? utc(statistics.last_commit_at) : "–");
-}
-
-// Show the historical downloads' progresses in the widget's element.
-export function showProgress(el, entries, now) {
-  showRows(el, entries, now, "historical", progressCells);
-}
-
-// Show the statistics' states in the widget's element.
-export function showStatistics(el, entries, now) {
-  showRows(el, entries, now, "statistics", statisticsCells);
-}
-
 // The heartbeat's URL: the page's ?status=, else the bucket's (written once, here).
 export function statusUrl(search) {
   return new URLSearchParams(search).get("status") || DEFAULT_STATUS_URL;
 }
 
-// The documents' URLs, one per resolution: the page's ?KEY= prefix, else `fallback`.
-function documentUrls(search, key, fallback) {
-  const prefix = new URLSearchParams(search).get(key) || fallback;
-  return HISTORICAL_RESOLUTIONS.map((res) => ({ res, url: `${prefix}res=${res}.json` }));
-}
-
-// The progresses' URLs: the page's ?progress= prefix, else the bucket's.
+// The progresses' URLs, one per resolution: the page's ?progress= prefix, else the bucket's.
 export function progressUrls(search) {
-  return documentUrls(search, "progress", DEFAULT_PROGRESS_PREFIX);
-}
-
-// The statistics' URLs: the page's ?statistics= prefix, else the bucket's.
-export function statisticsUrls(search) {
-  return documentUrls(search, "statistics", DEFAULT_STATISTICS_PREFIX);
+  const prefix = new URLSearchParams(search).get("progress") || DEFAULT_PROGRESS_PREFIX;
+  return HISTORICAL_RESOLUTIONS.map((res) => ({ res, url: `${prefix}res=${res}.json` }));
 }
 
 // Each resolution's document, read from `urls` (`readDocument`).
@@ -742,11 +631,6 @@ export const CARDS = {
     load: (search) => loadAll(progressUrls(search)),
     show: showProgress,
   },
-  statistics: {
-    markup: STATISTICS_MARKUP,
-    load: (search) => loadAll(statisticsUrls(search)),
-    show: showStatistics,
-  },
 };
 
 // The card a widget shows: its model's "show" (the directive's JSON), the forecast's by default;
@@ -760,7 +644,7 @@ function render({ model, el }) {
   const name = model?.get?.("show");
   const chosen = card(name);
   if (chosen === null) {
-    el.textContent = `Unknown card "${name}": give "forecast", "historical" or "statistics".`;
+    el.textContent = `Unknown card "${name}": give "forecast" or "historical".`;
     return () => el.replaceChildren();
   }
   // Appended, not el.innerHTML: the page's renderer puts the widget's stylesheet in el.

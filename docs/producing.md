@@ -11,9 +11,6 @@ scripts/download.sh --bind /data --start 1993-01-01 --end 2026-07-01 \
 # Later: the days after the last stored one, as a new version, once every source has them as
 # final data (ERA5 lags by about three months).
 scripts/download.sh --bind /data --extend --end 2026-10-01 historical_res-0p25
-# The statistics of a resolution (DATA_ROOT/statistics/res=0p25), the same way.
-scripts/climatology.sh --bind /data \
-    --status-url s3://ogs-arco-ocean/status/statistics/res=0p25.json --alert historical_res-0p25
 ```
 
 The outputs are `DATA_ROOT/<product>/res=<res>`, the bucket's layout with
@@ -43,10 +40,7 @@ source, a forecast run a quarter of an hour. A historical block still running af
 run, with every thread's stack in the log: a wait nothing else ends. A run that fails or ends so
 is resumed by `scripts/download.sh`, until `--attempts` runs in a row commit no block (3; a run
 that commits blocks starts the count again); for the forecasts, 6 times, 30 minutes apart, for
-each resolution. The statistics' copy to the output writes each variable in pieces along time,
-each written again as the climatology recipe's `[retries]` say (arco-make 0.2.2 or later): an
-hour of outage per piece, as a failed run is computed again, not resumed (`--replace`). A piece
-still uploading after 30 minutes (one takes about 2, at most 4.4 at 0.25°) ends the run.
+each resolution.
 
 arco-make plans chunks of up to Dask's `array.chunk-size`: on the project machine,
 `DASK_ARRAY__CHUNK_SIZE=256MiB` in arco-make's settings file (`~/.arcomakerc`), the fastest
@@ -67,17 +61,11 @@ repository's path and what identifies the run stay in the state file,
 `LOG_DIR/progress_RECIPE.json`. A download killed outright stops updating it, and the
 page calls it stale. A failure to publish it never stops the download (`LOG_DIR/progress.log`).
 
-`scripts/climatology.sh --status-url` publishes the statistics' state the same way
-(`arco-ocean progress --kind statistics`), at `status/statistics/res=<res>.json`: computing,
-finished (with the time of their commit) or failed; written in one commit at the end, they have
-no progress to show.
-
-With `--alert`, both scripts report how they end on GitHub (`scripts/alert.sh`, in the
+With `--alert`, the script reports how a download ends on GitHub (`scripts/alert.sh`, in the
 background, as the forecast collection's alerts, with the same token, see
-[Forecasts](forecasts.md)); they check `gh` and the token when they start, and stop at once if a
+[Forecasts](forecasts.md)); it checks `gh` and the token when it starts, and stops at once if a
 report could not be made. A failure comments on the open issue of that recipe, labelled
-`download-alert` or `statistics-alert` and titled "Download RECIPE failed" or "Statistics RECIPE
-failed" (how the issue is found: keep the title), or opens one; a run that succeeds closes that
+`download-alert` and titled "Download RECIPE failed" (how the issue is found: keep the title), or opens one; a run that succeeds closes that
 recipe's open issues. The issue gives arco-make's exit status (an interruption, or a kill for want
 of memory, named) and the progress's public summary, whose first line says how to continue
 (`--resume`, or `--extend --resume` for an extension), never logs. A report still trying (GitHub

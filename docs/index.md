@@ -40,7 +40,6 @@ One Icechunk repository per product and resolution in the `s3://ogs-arco-ocean` 
 | Product | Path | Content |
 |---|---|---|
 | Historical | `historical/res=<res>` | Daily values, 1993-01-01 to 2026-06-30: GLORYS12 (temperature, salinity, currents, sea surface height, sea ice), ERA5 (2 m temperature and dew point, sea-level pressure, 10 m wind, radiation, precipitation), and the cells' geometry (sea fraction, areas, volumes, bounds). [Data](data.md) |
-| Statistics | `statistics/res=<res>` | The climatology and the standard deviation of the anomalies over 1993–2023, by day of the year, and the probabilities of wet days and sea ice (groups `climatology`, `anomaly_std` and `probability`). |
 | Forecast | `forecast/res=<res>` | The daily 00 UTC runs, 10 lead days, the last five years of runs: GLO12 and IFS HRES, on the historical dataset's grids and variables, with a flag per component. [Forecasts](forecasts.md) |
 
 ## Historical downloads
@@ -59,20 +58,6 @@ States: **downloading** (updated recently), **finished**, **failed** (the downlo
 is resumed by hand), **stale** (no update for more than 15 minutes, without an end: the machine
 down or the process killed), **stalled** (updated, but no block committed for more than an hour:
 the download stuck, or resuming after a failure; shown in the colour of stale).
-
-## Statistics
-
-The climatology and the anomaly standard deviation are computed once at each resolution, from
-the historical dataset, and written in one commit at the end: they have a state (computing,
-finished, failed), not a progress.
-
-:::{anywidget} assets/js/status.js
-:css: assets/js/status.css
-{"show": "statistics"}
-:::
-
-States: **computing** (updated recently), **finished**, **failed** (the computation stopped; it
-is rerun by hand), **stale** (no update for more than 15 minutes, without an end).
 
 ## Forecast collection
 
