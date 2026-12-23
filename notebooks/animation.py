@@ -114,9 +114,9 @@ WORKER: dict = {}
 #    advected along the currents. The most striking option, but rendering particles needs more
 #    than cartopy (a GPU renderer, or a few days of work), and the current speed at 0.25° is
 #    noisy.
-# 2. **Anomalies.** Temperature minus the climatology (the statistics' `climatology` group), on a
-#    diverging map (blue, grey at zero, red). It shows El Niño best, but it needs the statistics
-#    and a legend that explains the anomaly.
+# 2. **Anomalies.** Temperature minus a climatology, on a diverging map (blue, grey at zero, red). It
+#    shows El Niño best, but the climatology has to be computed first, and the anomaly explained
+#    in a legend.
 # 3. **Depth.** A slice through the levels (temperature along the equator, 0-500 m) next to the
 #    globe: it shows that the dataset is 3D, but two panels are less suited to a thumbnail.
 #
