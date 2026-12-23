@@ -43,17 +43,6 @@ site() {
     assert_file_contains "${PROJECT}/docs/notebooks/two.ipynb" '"id": "two-MJUe"'
 }
 
-@test "the Jupyter notebooks are copied as they are, with unique cell ids" {
-    # Not converted: their outputs are kept.
-    echo '{"cells": [{"id": "abc", "outputs": ["figure"]}]}' > "${PROJECT}/notebooks/three.ipynb"
-    site build
-    assert_success
-    assert_file_contains "${PROJECT}/docs/notebooks/three.ipynb" '"id": "three-abc"'
-    assert_file_contains "${PROJECT}/docs/notebooks/three.ipynb" '"figure"'
-    run calls
-    refute_output --partial "three"
-}
-
 @test "a strict build that warns fails" {
     # mystmd's own --strict exits 0 after its warnings (1.14.0).
     FAKE_WARN=1 site build --strict

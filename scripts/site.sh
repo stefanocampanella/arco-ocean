@@ -6,8 +6,7 @@
 #
 # Build the ARCO-OCEAN site (docs/, mystmd), or preview it. The notebooks in jupytext's
 # percent format (notebooks/*.py) are converted first to docs/notebooks/<name>.ipynb (not
-# committed), without running them (some read the whole dataset); the Jupyter notebooks
-# (notebooks/*.ipynb) are copied there as they are, with the outputs they were saved with. mystmd
+# committed), without running them (some read the whole dataset). mystmd
 # renders them as pages, all of them (docs/myst.yml lists the folder). pages.yml builds the site
 # this way, with --strict.
 
@@ -82,12 +81,6 @@ for NOTEBOOK in "${NOTEBOOKS[@]+"${NOTEBOOKS[@]}"}"; do
     NAME="$(basename "${NOTEBOOK}" .py)"
     uvx --from "${JUPYTEXT}" jupytext --quiet --to ipynb "${NOTEBOOK}" \
         --output "${EXPORTS}/${NAME}.ipynb"
-    unique_ids "${EXPORTS}/${NAME}.ipynb" "${NAME}"
-done
-JUPYTER_NOTEBOOKS=("${CHECKOUT}"/notebooks/*.ipynb)
-for NOTEBOOK in "${JUPYTER_NOTEBOOKS[@]+"${JUPYTER_NOTEBOOKS[@]}"}"; do
-    NAME="$(basename "${NOTEBOOK}" .ipynb)"
-    cp "${NOTEBOOK}" "${EXPORTS}/${NAME}.ipynb"
     unique_ids "${EXPORTS}/${NAME}.ipynb" "${NAME}"
 done
 
