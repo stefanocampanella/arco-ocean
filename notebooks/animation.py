@@ -513,6 +513,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
 
 
 # %%
-# Made when run as a script; in Jupyter, call `render` with a source and a directory.
-if "ipykernel" not in sys.modules:
+# Made when run as a script; in Jupyter, call `render` with a source and a directory. Its worker processes may import
+# this file again, under another name.
+if __name__ == "__main__" and "ipykernel" not in sys.modules:
   render(**vars(arguments([value for value in sys.argv[1:] if value != "--"])))

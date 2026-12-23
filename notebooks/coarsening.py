@@ -68,17 +68,30 @@ GAP_DAYS = ["1993-01-01", "2013-01-01", "2021-06-30"]
 
 
 # %%
+def listed(value: str) -> list[str]:
+  """An option's values, comma- or space-separated."""
+  return value.replace(",", " ").split()
+
+
 def arguments(argv: list[str]) -> argparse.Namespace:
   """The options of a run as a script (Running the measurements, at the end)."""
   parser = argparse.ArgumentParser(description="The notes' examples, checked, and measurements.")
   parser.add_argument("--live", action="store_true", help="also the examples on the real sources")
   parser.add_argument("--measure", type=float, metavar="RES", help="measure at this resolution")
   parser.add_argument("--out", type=pathlib.Path, metavar="FILE", help="the measurements' JSON")
-  parser.add_argument("--sections", default="glorys,data,fill,ice,rivers,waverys")
-  parser.add_argument("--tables", metavar="FILES", help="print the tables of these JSON files")
+  parser.add_argument("--sections", type=listed, action="extend", help="default: all")
+  parser.add_argument(
+    "--tables",
+    metavar="FILES",
+    type=listed,
+    action="extend",
+    help="print the tables of these files",
+  )
   args = parser.parse_args([value for value in argv if value != "--"])
   if args.measure is not None and args.out is None:
     parser.error("--measure RES needs --out FILE.json")
+  if args.tables == []:
+    parser.error("--tables needs FILES (JSON, from --measure)")
   return args
 
 
@@ -579,12 +592,6 @@ assert round(_total, 6) == 1040.0
 # measures every section at a resolution (`--sections glorys,data,...` for some), keeping the
 # sections already in the file; `--tables out-0p25.json,out-0p5.json,out-1p0.json` prints the
 # tables above from such files, one column per resolution.
-
-
-# %%
-def listed(value: str) -> list[str]:
-  """An option's values, comma- or space-separated."""
-  return value.replace(",", " ").split()
 
 
 # %%
@@ -1199,6 +1206,6 @@ def tables(results: list[dict[str, Any]]) -> None:
 
 # %%
 if ARGS.measure is not None:
-  measure(ARGS.measure, listed(ARGS.sections), ARGS.out)
+  measure(ARGS.measure, ARGS.sections or listed("glorys,data,fill,ice,rivers,waverys"), ARGS.out)
 if ARGS.tables is not None:
-  tables([json.loads(pathlib.Path(p).read_text()) for p in listed(ARGS.tables)])
+  tables([json.loads(pathlib.Path(p).read_text()) for p in ARGS.tables])
