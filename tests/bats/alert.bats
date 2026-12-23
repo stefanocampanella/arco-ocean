@@ -150,15 +150,15 @@ body() {
     refute_output --partial "${BATS_TEST_TMPDIR}"
 }
 
-@test "a failed computation of statistics comments on its open issue" {
-    FAKE_ISSUES='[{"number": 9, "title": "Statistics historical_res-0p25 failed"},
-                  {"number": 4, "title": "Statistics historical_res-1p0 failed"}]' alert \
-        --kind statistics --name historical_res-0p25 --exit-status 1 failed
+@test "a failed download comments on its own open issue" {
+    FAKE_ISSUES='[{"number": 9, "title": "Download historical_res-0p25 failed"},
+                  {"number": 4, "title": "Download historical_res-1p0 failed"}]' alert \
+        --kind download --name historical_res-0p25 --exit-status 1 failed
     assert_success
     run calls
     assert_line --index "$((${#lines[@]} - 1))" "gh issue comment 9 --repo stefanocampanella/arco-ocean --body-file -"
     run body
-    assert_output --partial "**The statistics of \`historical_res-0p25\` failed**"
+    assert_output --partial "**The download of \`historical_res-0p25\` failed**"
     assert_output --partial "The progress's state could not be read."
 }
 
@@ -171,9 +171,9 @@ body() {
     assert_output --regexp "^gh issue close 9 --repo stefanocampanella/arco-ocean --comment Recovered: a download of historical_res-0p25 succeeded"
     assert_equal "${#lines[@]}" 1
     rm "${CALLS}"
-    FAKE_ISSUES='[]' alert --kind statistics --name historical_res-0p25 --exit-status 0 finished
+    FAKE_ISSUES='[]' alert --kind download --name historical_res-0p25 --exit-status 0 finished
     assert_success
-    assert_output --partial "no open statistics-alert issue for historical_res-0p25, nothing to close"
+    assert_output --partial "no open download-alert issue for historical_res-0p25, nothing to close"
 }
 
 @test "a report still trying when a later run has started is dropped" {
@@ -194,7 +194,7 @@ body() {
 }
 
 @test "an out-of-memory kill is named" {
-    FAKE_ISSUES='[]' alert --kind statistics --name historical_res-0p25 --exit-status 137 failed
+    FAKE_ISSUES='[]' alert --kind download --name historical_res-0p25 --exit-status 137 failed
     assert_success
     run body
     assert_output --partial "exit status \`137\`. It was killed (SIGKILL): out of memory, most likely."
@@ -217,12 +217,12 @@ body() {
     # The name goes into a jq expression and a title: a recipe's characters only.
     alert --kind download --name 'x") | .[] | ("' --exit-status 1 failed
     assert_failure 1
-    alert --kind statistics --name historical_res-0p25 failed
-    assert_output --partial "--kind statistics needs --exit-status N"
+    alert --kind download --name historical_res-0p25 failed
+    assert_output --partial "--kind download needs --exit-status N"
     alert --name historical_res-0p25 failed
     assert_output --partial "--name and --exit-status are a one-off run's"
-    alert --kind climatology failed
-    assert_output --partial "--kind is forecast, download or statistics (got 'climatology')"
+    alert --kind statistics failed
+    assert_output --partial "--kind is forecast or download (got 'statistics')"
     assert_file_not_exists "${CALLS}"
 }
 

@@ -38,7 +38,7 @@ die() {
 
 # --- Options ---------------------------------------------------------------------------------
 
-# The options download.sh and climatology.sh share (forecast.sh passes them on to download.sh):
+# The options of download.sh (forecast.sh passes them on to it):
 # where the project and its recipes and logs are, where outputs go, and how arco-make runs. Their
 # variables, with their defaults.
 common_defaults() {
@@ -135,7 +135,7 @@ enter_project() {
 }
 
 # Set CONFIG_PATH and NAME from a recipe's name or path. Usage: resolve_recipe KIND RECIPE
-# (KIND: the folder of configs/, download or climatology).
+# (KIND: the folder of configs/, download).
 resolve_recipe() {
     CONFIG_DIR="${CONFIG_DIR:-${PROJECT_ROOT}/configs/$1}"
     if [[ -f "$2" ]]; then
@@ -233,10 +233,10 @@ heartbeat_stop() {
     fi
 }
 
-# --- One-off runs: their progress and alerts (download.sh, climatology.sh) ---------------------
+# --- One-off runs: their progress and alerts (download.sh) --------------------------------------
 #
 # With --status-url, a run publishes its progress (`arco-ocean progress`, in this checkout's
-# environment: a download's read from its repository, the statistics' state only) when it starts,
+# environment: read from its repository) when it starts,
 # every --heartbeat seconds and when it ends; with --alert, its end is reported on GitHub
 # (scripts/alert.sh, in the background: an issue when it fails, closed when a later run of the
 # same recipe succeeds). Its state file is LOG_DIR/progress_RECIPE.json, kept with --alert alone
@@ -305,24 +305,22 @@ progress_exit() {
         local started
         started="$("${ARCO_OCEAN[@]}" progress --state-file "${PROGRESS_FILE}" get started_at 2>/dev/null)"
         # Detached: it tries again for up to half an hour when GitHub cannot be reached.
-        setsid bash "${CHECKOUT}/scripts/alert.sh" --kind "${PROGRESS_KIND}" \
+        setsid bash "${CHECKOUT}/scripts/alert.sh" --kind download \
             --name "${PROGRESS_NAME}" --state-file "${PROGRESS_FILE}" --exit-status "${status}" \
             --run-started "${started}" "${event}" >> "${LOG_DIR}/alert.log" 2>&1 < /dev/null &
     fi
 }
 
-# progress_run KIND NAME REPO AGAIN [START OPTIONS...]: the run of KIND (download, statistics)
-# of the recipe NAME into REPO starts: its progress, its beat, its EXIT trap (after open_log).
+# progress_run NAME REPO AGAIN [START OPTIONS...]: the download of the recipe NAME into REPO starts: its progress, its beat, its EXIT trap (after open_log).
 # AGAIN says how to continue it after a failure, in the progress and the issue ("rerun it with
 # --resume."). Nothing without --status-url nor --alert; with --alert, gh and the token are
 # checked first (alert.sh --check). START OPTIONS go to `arco-ocean progress start` (--start,
 # --end).
 progress_run() {
-    PROGRESS_KIND=$1
-    PROGRESS_NAME=$2
-    local repository=$3
-    PROGRESS_AGAIN=$4
-    shift 4
+    PROGRESS_NAME=$1
+    local repository=$2
+    PROGRESS_AGAIN=$3
+    shift 3
     PROGRESS_FILE="${LOG_DIR}/progress_${PROGRESS_NAME}.json"
     HEARTBEAT_PID=""
     if [[ -z "${STATUS_URL}" && "${ALERT}" == false ]]; then return 0; fi
@@ -337,7 +335,7 @@ progress_run() {
     trap progress_exit EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    progress start --kind "${PROGRESS_KIND}" --name "${PROGRESS_NAME}" --repo "${repository}" \
+    progress start --name "${PROGRESS_NAME}" --repo "${repository}" \
         --heartbeat-seconds "${HEARTBEAT}" "$@"
     if [[ -n "${STATUS_URL}" ]]; then
         heartbeat_start "${HEARTBEAT}" progress beat
