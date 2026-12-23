@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Stefano Campanella
 # SPDX-License-Identifier: MIT
-# The pre-commit checks (.pre-commit-config.yaml): TOML and YAML syntax, marimo, the web page's
+# The pre-commit checks (.pre-commit-config.yaml): TOML and YAML syntax, the web page's
 # tests, ShellCheck, REUSE, secrets. ruff, ty and bats run in ci.yml, with the project's
 # environment: skipped here, which needs none.
 name: checks

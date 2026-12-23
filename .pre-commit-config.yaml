@@ -29,13 +29,6 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
-      # The marimo notebooks: names defined once, cells that form a graph, Markdown as marimo
-      # writes it.
-      - id: marimo-check
-        name: marimo check
-        entry: uvx marimo@0.25.2 check
-        language: system
-        files: ^notebooks/.*\.py$
       - id: site-tests
         name: web page tests (node --test)
         entry: uvx --from nodejs-wheel==24.19.0 node --test 'tests/js/*.test.js'

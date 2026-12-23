@@ -32,7 +32,7 @@ The new version changes:
 - **Citation.** The new version's DOI, 10.5281/zenodo.24471954.
 - **Licence.** CC BY 4.0 as before, but the sources' credits must go with the data (the dataset's
   `attribution` attribute).
-- **Tutorial.** It is now a marimo notebook. The registry's `NotebookURL` must end in `.ipynb`, so
+- **Tutorial.** It is now a Python file (a jupytext notebook). The registry's `NotebookURL` must end in `.ipynb`, so
   the tutorial is given by `URL` only.
 
 ## Proposed entry
