@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Every DOI the site links has its citation in docs/references.bib: mystmd then takes it from
 there, without asking doi.org, which does not always answer (a build of 26 Nov 2026 failed on it).
-The pages are docs/*.md and the Markdown cells of the Jupyter notebooks (notebooks/*.ipynb).
+The pages are docs/*.md and the Markdown cells of the notebooks (notebooks/).
 A new DOI's citation: `curl -sL -H "Accept: application/x-bibtex" https://doi.org/DOI`."""
 
 import json
@@ -18,13 +18,17 @@ CITED = re.compile(r"\bdoi\s*=\s*\{([^}]+)\}", re.IGNORECASE)
 
 
 def markdown(notebook: pathlib.Path) -> str:
+  if notebook.suffix == ".py":  # jupytext's percent format: Markdown cells are comments
+    cells = re.split(r"^# %%", notebook.read_text(), flags=re.MULTILINE)
+    return "\n".join(cell for cell in cells if cell.startswith(" [markdown]"))
   cells = json.loads(notebook.read_text())["cells"]
   return "\n".join("".join(cell["source"]) for cell in cells if cell["cell_type"] == "markdown")
 
 
 def pages() -> list[str]:
   texts = [page.read_text() for page in DOCS.glob("*.md")]
-  return texts + [markdown(notebook) for notebook in (ROOT / "notebooks").glob("*.ipynb")]
+  notebooks = [*(ROOT / "notebooks").glob("*.py"), *(ROOT / "notebooks").glob("*.ipynb")]
+  return texts + [markdown(notebook) for notebook in notebooks]
 
 
 def test_a_doi_with_parentheses_is_read_whole() -> None:

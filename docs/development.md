@@ -29,9 +29,9 @@ them on every pull request, and:
 ## The site
 
 This site is built by [mystmd](https://mystmd.org), the engine of Jupyter Book 2, from the pages
-in `docs/` (`docs/myst.yml` lists them) and the notebooks of `notebooks/`: the marimo ones exported
-to pages first (their text and code, not run), the Jupyter ones copied with the outputs they were
-saved with. It is deployed to GitHub Pages from `main` by
+in `docs/` (`docs/myst.yml` lists them) and the notebooks of `notebooks/`: those in
+[jupytext](https://jupytext.readthedocs.io)'s percent format converted to pages first (their text
+and code, not run), the Jupyter one copied with the outputs it was saved with. It is deployed to GitHub Pages from `main` by
 `.github/workflows/pages.yml` (Pages enabled once, with "GitHub Actions" as source). Each fact is
 written once, here; the README points to these pages. To preview it:
 

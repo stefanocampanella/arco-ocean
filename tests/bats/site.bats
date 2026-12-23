@@ -2,16 +2,16 @@
 # SPDX-FileCopyrightText: 2026 Stefano Campanella
 # SPDX-License-Identifier: MIT
 #
-# scripts/site.sh, with a stand-in for uvx that records its calls: the notebooks exported (it
-# writes a notebook with marimo's cell ids), then mystmd (which warns with FAKE_WARN).
+# scripts/site.sh, with a stand-in for uvx that records its calls: the notebooks converted (it
+# writes a notebook with cell ids), then mystmd (which warns with FAKE_WARN).
 
 setup() {
     load common
     common_setup
     stub uvx '
-if [[ "$*" == *"marimo export ipynb"* ]]; then
+if [[ "$*" == *"jupytext"* ]]; then
     while [[ $# -gt 0 ]]; do
-        if [[ "$1" == -o ]]; then echo "{\"cells\": [{\"id\": \"Hbol\"}, {\"id\": \"MJUe\"}]}" > "$2"; fi
+        if [[ "$1" == --output ]]; then echo "{\"cells\": [{\"id\": \"Hbol\"}, {\"id\": \"MJUe\"}]}" > "$2"; fi
         shift
     done
 fi
@@ -30,13 +30,13 @@ site() {
     site build --strict
     assert_success
     run calls
-    assert_line --index 0 --regexp "^uvx --from marimo==[0-9.]+ --with nbformat marimo export ipynb --force --sort top-down ${PROJECT}/notebooks/one.py -o ${PROJECT}/docs/notebooks/one.ipynb$"
-    assert_line --index 1 --partial "${PROJECT}/notebooks/two.py -o ${PROJECT}/docs/notebooks/two.ipynb"
+    assert_line --index 0 --regexp "^uvx --from jupytext==[0-9.]+ jupytext --quiet --to ipynb ${PROJECT}/notebooks/one.py --output ${PROJECT}/docs/notebooks/one.ipynb$"
+    assert_line --index 1 --partial "${PROJECT}/notebooks/two.py --output ${PROJECT}/docs/notebooks/two.ipynb"
     assert_line --index 2 --regexp "^uvx --from mystmd==[0-9.]+ --with nodejs-wheel==[0-9.]+ myst build --html --strict --ci$"
 }
 
 @test "the notebooks' cell ids are unique across the site" {
-    # marimo names cells alike in every notebook; mystmd warns of duplicates.
+    # mystmd warns of duplicates.
     site build
     assert_success
     assert_file_contains "${PROJECT}/docs/notebooks/one.ipynb" '"id": "one-Hbol"'
@@ -44,7 +44,7 @@ site() {
 }
 
 @test "the Jupyter notebooks are copied as they are, with unique cell ids" {
-    # Not exported by marimo: their outputs are kept.
+    # Not converted: their outputs are kept.
     echo '{"cells": [{"id": "abc", "outputs": ["figure"]}]}' > "${PROJECT}/notebooks/three.ipynb"
     site build
     assert_success
@@ -80,18 +80,12 @@ site() {
     assert_line --index 0 --partial "myst build"
 }
 
-@test "the tools' versions are those of the checks" {
-    # marimo checks the notebooks it exports; Node.js tests the page that mystmd builds.
-    local name version
-    for name in MARIMO NODEJS; do
-        version="$(sed -n "s/^${name}=\"[a-z-]*==\(.*\)\"$/\1/p" "${REPO}/scripts/site.sh")"
-        [[ -n "${version}" ]]
-        run grep -c -e "marimo@${version} " -e "nodejs-wheel==${version} " "${REPO}/.pre-commit-config.yaml"
-        assert_output 1
-    done
-    # The tests run the notebooks with the dev group's marimo.
-    version="$(sed -n 's/^MARIMO="marimo==\(.*\)"$/\1/p' "${REPO}/scripts/site.sh")"
-    run grep -c "\"marimo==${version}\"" "${REPO}/pyproject.toml"
+@test "Node.js is the version of the checks" {
+    # It tests the page that mystmd builds.
+    local version
+    version="$(sed -n 's/^NODEJS="[a-z-]*==\(.*\)"$/\1/p' "${REPO}/scripts/site.sh")"
+    [[ -n "${version}" ]]
+    run grep -c "nodejs-wheel==${version} " "${REPO}/.pre-commit-config.yaml"
     assert_output 1
 }
 
@@ -99,8 +93,7 @@ site() {
     site start
     assert_success
     run calls
-    # The exports, again on every change of the notebooks while the preview runs.
-    assert_line --regexp "marimo export ipynb --force --sort top-down --watch ${PROJECT}/notebooks/one.py"
+    assert_line --index 0 --partial "${PROJECT}/notebooks/one.py"
     assert_line --regexp "myst start$"
     site start --strict
     assert_failure 1

@@ -19,38 +19,27 @@ arco-ocean = "arco_ocean.cli:cli"
 [dependency-groups]
 # Tests, lint and types: `uv sync` installs them (the default group).
 dev = [
-    # The coarsening notes run as a test (tests/python/test_notebooks.py); the version of the
-    # notebooks.
-    "marimo==0.25.2",
     "pytest",
     "pytest-cov",
     "ruff",
     "ty",
 ]
-# The notebooks (notebooks/): `uv run --group notebooks marimo edit notebooks/oni.py`, or in their
-# own environment from their inline metadata (`uvx marimo edit --sandbox notebooks/oni.py`).
+# The notebooks (notebooks/, jupytext): `uv run --group notebooks jupyter lab`, then "Open With",
+# "Notebook". The tutorials also run in their own environment, from their inline metadata
+# (`uv run notebooks/oni.py`).
 notebooks = [
-    "xarray>=2025.1.1",
-    "numpy",
-    "cftime",
-    "zarr",
-    "obstore",
-    "dask",
-    "distributed",
-    "marimo",
-    "pip",
-    "matplotlib",
+    "jupyterlab",
+    "jupytext",
     "cartopy",
-    "nc-time-axis",
-    "arraylake>=0.33.0",
-    "netcdf4>=1.7.4",
-    "pooch>=1.9.0",
-    "ipython>=9.6.0",
+    "cmocean",
     "icechunk>=2",
-    "virtualizarr>=2.5.1",
-    "arro3-core>=0.8.0",
-    "scipy>=1.17.1",
-    "tqdm>=4.67.3",
+    "imageio-ffmpeg",
+    "matplotlib",
+    "numpy",
+    "pillow",
+    "scipy",
+    "xarray",
+    "zarr",
 ]
 
 [build-system]
@@ -66,10 +55,9 @@ indent-width = 2
 extend-exclude = ["tests/bats/helpers"]
 
 [tool.ruff.format]
-# marimo writes its notebooks in its own form (4-space indentation) whenever they are saved; the
-# Jupyter notebooks keep the 4 spaces of Python tutorials (and their stored outputs, which a
-# reformatting would leave stale).
-exclude = ["notebooks/*.py", "notebooks/*.ipynb"]
+# The ENSO tutorial keeps the 4 spaces of Python tutorials, and its stored outputs, which a
+# reformatting would leave stale.
+exclude = ["notebooks/*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
@@ -79,11 +67,8 @@ ignore = ["E501", "B028"]
 known-first-party = ["arco_ocean"]
 
 [tool.ruff.lint.per-file-ignores]
-# marimo notebooks: a cell shows its last expression (B018). The ONI tutorial: ruff reads the
-# strings of its `Literal[...]` as names (F821; `marimo check` checks the cells' names), and its
-# code is kept as adapted (F841); in the others, an undefined name is an error.
-"notebooks/*.py" = ["B018"]
-"notebooks/oni.py" = ["B018", "F821", "F841"]
+# Notebooks: a cell shows its last expression (B018); imports follow the notebook's header.
+"notebooks/*.py" = ["B018", "E402"]
 
 [tool.ty.environment]
 python-version = "3.13"
