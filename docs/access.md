@@ -26,7 +26,7 @@ The first version of ARCO-OCEAN (0.25°, 10 levels, waves, Zarr version 2) stays
 
 ## Tutorials
 
-1. [Computing the Oceanic El Nino Index (ONI) with Xarray and ARCO-OCEAN](https://github.com/stefanocampanella/arco-ocean/blob/main/notebooks/oni.py): the monthly climatology and anomalies of the sea surface temperature of the Niño 3.4 region, at 1°, in half a minute
+1. [Computing the Oceanic El Nino Index (ONI) with Xarray and ARCO-OCEAN](https://github.com/stefanocampanella/arco-ocean/blob/main/notebooks/oni.py): the monthly climatology and anomalies of the sea surface temperature of the Niño 3.4 region, at 1°, in about a minute
 2. [Forecasting and reconstructing El Niño 2023-24 with linear models and ARCO-OCEAN](https://github.com/stefanocampanella/moby-dick/blob/develop/notebooks/enso_ocean_atmosphere.py), in [moby-dick](https://github.com/stefanocampanella/moby-dick), whose climatology it uses: principal components and vector autoregressions of the tropical Indo-Pacific at 1°, a forecast of the ocean alone and a reconstruction driven by the atmosphere, and tests of the atmosphere's exogeneity
 
 The first is shown on [the site](https://stefanocampanella.github.io/arco-ocean/) (Notebooks). It is a [jupytext](https://jupytext.readthedocs.io) notebook, a Python file that Jupyter opens as a notebook (`uv run --group notebooks jupyter lab`, then "Open With", "Notebook"); `uv run notebooks/oni.py` runs it as a script, in an environment of its own with the dependencies it lists.
