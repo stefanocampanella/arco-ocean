@@ -54,11 +54,6 @@ indent-width = 2
 # The bats libraries (git submodules) are theirs.
 extend-exclude = ["tests/bats/helpers"]
 
-[tool.ruff.format]
-# The ENSO tutorial keeps the 4 spaces of Python tutorials, and its stored outputs, which a
-# reformatting would leave stale.
-exclude = ["notebooks/*.ipynb"]
-
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["E501", "B028"]
