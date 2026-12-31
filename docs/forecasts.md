@@ -10,18 +10,21 @@ not give: 0.75 % less water in all, up to 7 % less in the deepest levels, more i
 takes in level 49; the `deptho` comments tell how each product's sea floor differs from its
 water column); IFS HRES from ECMWF's open data for ERA5 (the static `z` and `lsm` stay ERA5's).
 `scripts/forecast.sh` collects
-them at every resolution: the first time with `--start`, from the end of the historical dataset,
-then every day, adding the runs after the last stored one (a missed day is caught up).
+them at every resolution: the first time with `--start`, then every day, adding the runs after the
+last stored one (a missed day is caught up).
+
+The published collection starts with the run of 31 December 2026, without a backfill: GLO12's past
+forecasts are not available (below), and the historical dataset is to be extended over 2026.
 
 ```bash
 # The heartbeat's environment (the package, src/arco_ocean), after each pull: forecast.sh runs
 # `arco-ocean status` with uv, which would otherwise install it at the collection's first beat.
 uv sync --frozen --no-default-groups
-# The first time: every run from the end of the historical dataset to today's, with the
+# The first time: today's run alone (an earlier --start backfills from that day), with the
 # heartbeat for the web page (DATA_ROOT/forecast/res=<res>).
 scripts/forecast.sh --bind /data --status-url s3://ogs-arco-ocean/status/forecast.json \
-    --start 2026-07-01
-# Then every day at 12:00 UTC, from systemd (below), once the backfill is stored: the units
+    --start "$(date -u +%F)"
+# Then every day at 12:00 UTC, from systemd (below), once that run is stored: the units
 # extend the repositories, and fail while there are none; their failures and recoveries are
 # reported as a GitHub issue (below).
 scripts/install_units.sh --alerts -- --bind /data
@@ -33,6 +36,20 @@ units do not read the shell's profile, so a variable exported there (by hand, or
 reaches commands run by hand but not the daily collection: put arco-make's in `~/.arcomakerc`,
 the scripts' `DATA_ROOT` in their settings file. The scripts also source `scripts/.env`
 (`--env-file` for another), which sets only `DATA_ROOT`.
+
+## Forcing a model with the runs
+
+A lead day is a daily mean, of the ocean and of the atmosphere alike: the run of day D holds the days
+D to D+9. A model with one-day steps that reads the atmosphere of the day it predicts, as those of
+[moby-dick](https://github.com/stefanocampanella/moby-dick) do, makes the ten days of run D from
+- the ocean of day D-1, the first lead day of run D-1 (of D-2 too, from run D-2, if it reads two days);
+- the atmosphere of run D, its ten lead days.
+
+The state is then GLO12's estimate of day D-1 as released that day, where `glo12_forecast` is true: not
+the later analysis, which has observations made since. The first run of the collection has no run
+before it to take the state from.
+
+## The daily collection
 
 The daily collection runs as systemd user units, versioned in `systemd/`:
 `arco-ocean-forecast.timer` starts `arco-ocean-forecast.service`, which runs
@@ -60,10 +77,14 @@ is logged in, unless lingering is on (once: `sudo loginctl enable-linger $USER`)
 can still be run by hand (`systemctl --user start arco-ocean-forecast`, or `scripts/forecast.sh`):
 collections never overlap.
 
+GLO12's values are stored as published, its outliers included: on 31 December 2026, 43 of the 29
+million ocean cells at 0.25° are below -2.5 °C, down to -9.6 °C in a coastal cell of Fiji, which has
+that value in the source.
+
 A run whose sources have not all published it yet (younger than two days) is not stored: the
 runs before it are, and it is tried again (every 30 minutes, 6 times), else collected the next
 day; older, a source without it gives NaN, flagged. Collections never overlap. GLO12 overwrites its past
-releases: a run collected after its day (the backfill, a missed day) holds the values of later
+releases: a run collected after its day (a backfill, a missed day) holds the values of later
 releases. Each component has a flag variable (`ifs_forecast`,
 `glo12_forecast`; `init_time` x `lead_time`), true where its values are its run's own forecast,
 false where they come from later releases or are missing (a source without the run: NaN).

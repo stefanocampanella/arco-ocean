@@ -89,5 +89,6 @@ system:
 3. **The forecasts are other systems.** GLO12 (the operational analysis and forecast) and IFS
    HRES are not the reanalyses' systems. They differ in model version,
    resolution and assimilated data, and GLO12 has its own bathymetry and mask
-   ([Forecasts](forecasts.md)). A model trained on the historical dataset meets a shift when it reads the
+   ([Forecasts](forecasts.md)). The atmosphere stored with it is coarser than the one that drives it:
+   IFS HRES at 0.25° here, at 1/10° in GLO12 according to its user manual. A model trained on the historical dataset meets a shift when it reads the
    forecasts.
