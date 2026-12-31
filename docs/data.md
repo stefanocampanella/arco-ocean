@@ -110,7 +110,8 @@ Variables are single precision floating point numbers, stored with time as the l
 
 The forecast repositories have the dimensions `init_time` (the run, 00 UTC of its day),
 `lead_time` (0 to 9 days), `depth`, `lat` and `lon`, and the coordinate `valid_time` (`init_time`
-\+ `lead_time`, the day a value is for, as `time` in the historical dataset). A chunk is one run,
+\+ `lead_time`, the day a value is for, as `time` in the historical dataset). The first run is that
+of 31 December 2026. A chunk is one run,
 lead day and level over the whole grid; a shard holds a whole run. IFS daily means take 8
 samples a day to day 5, then 4 (ERA5's: 24).
 

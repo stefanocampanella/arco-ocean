@@ -8,8 +8,8 @@
 #
 # Daily (systemd/arco-ocean-forecast.timer), it adds the runs after each repository's last one
 # up to today's (arco-make download --extend: a day missed is caught up the next time, its
-# GLO12 values then from later releases, flagged). The first time, --start backfills from that day (the end of the historical
-# dataset). The forecast recipes (configs/download/forecast_res-<res>.toml) keep the last five
+# GLO12 values then from later releases, flagged). The first time, --start gives the first run:
+# today's, or an earlier day's to backfill from it. The forecast recipes (configs/download/forecast_res-<res>.toml) keep the last five
 # years of runs. A run fails while one of its sources has not published it yet (a release
 # late): it is attempted again (--attempts, --retry-delay), and else caught up the next day.
 # Runs of this script never overlap (a lock in the log directory): a late run makes the next
@@ -64,7 +64,7 @@ DESCRIPTION
     runs before are stored); 3 the collection finished behind (see the heartbeat); 1 otherwise.
 
     Examples:
-        $0 --start 2026-07-01                 # the first time: backfill to today's run
+        $0 --start "\$(date -u +%F)"          # the first time: today's run
         $0                                    # every day, from systemd (docs/forecasts.md)
         $0 --status-url s3://BUCKET/status/forecast.json   # with the web page's heartbeat
         $0 --data-root s3://BUCKET            # the repositories at s3://BUCKET/forecast/res=<res>

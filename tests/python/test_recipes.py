@@ -9,9 +9,12 @@ import pathlib
 import re
 import tomllib
 
+import numpy as np
 import pytest
+import xarray as xr
 from arcomake.cli_utils import read_configs
 from arcomake.download import DownloadConfig
+from arcomake.processing_utils import regrid
 from arcomake.validate import ValidateConfig
 
 CONFIGS = pathlib.Path(__file__).parents[2] / "configs"
@@ -68,3 +71,23 @@ def test_a_download_outlasts_an_outage(path: pathlib.Path):
   per_resolution = attempts * waited + (attempts - 1) * delay
   assert per_resolution >= datetime.timedelta(hours=2)
   assert resolutions * per_resolution <= 2 / 3 * _collection_timeout()
+
+
+FORECASTS = [path for path in DOWNLOADS if path.name.startswith("forecast_")]
+
+
+@pytest.mark.parametrize("dataset", ["ifs", "ifs_cumulative"])
+@pytest.mark.parametrize("path", FORECASTS, ids=lambda path: path.name)
+def test_ifs_is_regridded_up_to_the_poles(path: pathlib.Path, dataset: str):
+  """The regrid step of the IFS fields keeps a constant on the whole target grid: on the grid of
+  its source (0.25 degrees), the conservative method leaves the polar rows missing, or 0."""
+  recipe = tomllib.loads(path.read_text())
+  (step,) = (s for s in recipe["datasets"][dataset]["postprocess"] if s["name"] == "regrid")
+  arguments = {key: value for key, value in step.items() if key not in ("name", "grid")}
+  source = xr.Dataset(
+    {"field": (("latitude", "longitude"), np.full((721, 1440), 300.0, "float32"))},
+    {"latitude": np.linspace(-90, 90, 721), "longitude": np.arange(-180, 180, 0.25)},
+  )
+  target = regrid(source, recipe["grids"][step["grid"]], **arguments)
+  np.testing.assert_allclose(target["field"], 300.0, rtol=1e-6)
+  assert target["longitude"].values[0] == 0 and target["longitude"].values[-1] < 360

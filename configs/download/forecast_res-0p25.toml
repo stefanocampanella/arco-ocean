@@ -53,9 +53,12 @@ param = ["10u", "10v", "2d", "2t", "msl"]
 name = "flip"
 dim = "latitude"
 
+# The source is on the target grid but for its longitudes, from -180: "nearest" copies each value
+# and orders them from 0. The conservative method, on the grid of its source, leaves the two polar
+# rows missing (skipna = true) or 0 (skipna = false).
 [[datasets.ifs.postprocess]]
 name = "regrid"
-method = "conservative"
+method = "nearest"
 latitude_dim = "latitude"
 longitude_dim = "longitude"
 grid = "target"
@@ -145,7 +148,7 @@ dim = "latitude"
 
 [[datasets.ifs_cumulative.postprocess]]
 name = "regrid"
-method = "conservative"
+method = "nearest"
 latitude_dim = "latitude"
 longitude_dim = "longitude"
 grid = "target"
